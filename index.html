@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinançasPro · PF + PJ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #111118;
+  --surface2: #18181f;
+  --border: #252530;
+  --accent: #7c6af7;
+  --accent2: #4ecca3;
+  --accent3: #f7c56a;
+  --danger: #f76a6a;
+  --text: #e8e8f0;
+  --muted: #6b6b80;
+  --font: 'Syne', sans-serif;
+  --mono: 'DM Mono', monospace;
+  --r: 10px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  min-height: 100vh;
+  display: flex;
+}
+
+/* SIDEBAR */
+.sidebar {
+  width: 220px;
+  min-height: 100vh;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 24px 0;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  z-index: 100;
+}
+
+.logo {
+  padding: 0 20px 24px;
+  border-bottom: 1px solid var(--border);
+}
+.logo h1 {
+  font-size: 18px;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -0.5px;
+}
+.logo span { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
+nav { flex: 1; padding: 16px 0; }
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  transition: all .15s;
+  border-left: 2px solid transparent;
+}
+.nav-item:hover { color: var(--text); background: var(--surface2); }
+.nav-item.active { color: var(--accent); border-left-color: var(--accent); background: rgba(124,106,247,.08); }
+.nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+.sidebar-footer { padding: 16px 20px; border-top: 1px solid var(--border); }
+.api-status { font-size: 11px; font-family: var(--mono); color: var(--muted); }
+.api-status.ok { color: var(--accent2); }
+.api-status.err { color: var(--danger); }
+
+/* MAIN */
+.main { margin-left: 220px; flex: 1; min-height: 100vh; }
+
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky; top: 0; z-index: 50;
+}
+.topbar h2 { font-size: 18px; font-weight: 700; }
+.topbar-right { display: flex; gap: 10px; align-items: center; }
+
+.month-picker {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 7px 12px;
+  border-radius: var(--r);
+  font-family: var(--mono);
+  font-size: 13px;
+  cursor: pointer;
+}
+.month-picker:focus { outline: none; border-color: var(--accent); }
+
+/* CONTENT */
+.page { display: none; padding: 28px; }
+.page.active { display: block; }
+
+/* CARDS */
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px; }
+
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+}
+.kpi::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--accent-color, var(--accent));
+}
+.kpi .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-family: var(--mono); }
+.kpi .value { font-size: 24px; font-weight: 800; margin-top: 8px; font-family: var(--mono); }
+.kpi .sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+.kpi.green { --accent-color: var(--accent2); }
+.kpi.yellow { --accent-color: var(--accent3); }
+.kpi.red { --accent-color: var(--danger); }
+.kpi.purple { --accent-color: var(--accent); }
+
+/* CHARTS */
+.chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 28px; }
+.chart-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 20px;
+}
+.chart-box h3 { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px; font-family: var(--mono); }
+
+/* TABLES */
+.table-container {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+}
+.table-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.table-header h3 { font-size: 14px; font-weight: 700; }
+.search-input {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+  width: 200px;
+}
+.search-input:focus { outline: none; border-color: var(--accent); }
+
+table { width: 100%; border-collapse: collapse; }
+th {
+  padding: 10px 16px;
+  text-align: left;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+  font-family: var(--mono);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+td {
+  padding: 12px 16px;
+  font-size: 13px;
+  border-bottom: 1px solid rgba(37,37,48,.5);
+  font-family: var(--mono);
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--surface2); }
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .5px;
+}
+.badge-green { background: rgba(78,204,163,.15); color: var(--accent2); }
+.badge-yellow { background: rgba(247,197,106,.15); color: var(--accent3); }
+.badge-red { background: rgba(247,106,106,.15); color: var(--danger); }
+.badge-purple { background: rgba(124,106,247,.15); color: var(--accent); }
+
+.money { color: var(--accent2); font-weight: 500; }
+.money.neg { color: var(--danger); }
+
+/* BUTTONS */
+.btn {
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 600;
+  transition: all .15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-primary { background: var(--accent); color: white; }
+.btn-primary:hover { background: #6a59e0; }
+.btn-success { background: var(--accent2); color: #0a0a0f; }
+.btn-success:hover { background: #3db890; }
+.btn-warning { background: var(--accent3); color: #0a0a0f; }
+.btn-danger { background: var(--danger); color: white; }
+.btn-danger:hover { background: #e05555; }
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.btn-sm { padding: 5px 10px; font-size: 11px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* FORMS */
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; font-family: var(--mono); }
+.form-control {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 13px;
+  transition: border .15s;
+}
+.form-control:focus { outline: none; border-color: var(--accent); }
+.form-control option { background: var(--surface); }
+
+textarea.form-control { resize: vertical; min-height: 80px; }
+
+/* MODAL */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.7);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 28px;
+  width: 90%;
+  max-width: 700px;
+  max-height: 90vh;
+  overflow-y: auto;
+  transform: translateY(20px);
+  transition: transform .2s;
+}
+.modal-overlay.open .modal { transform: translateY(0); }
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+.modal-header h3 { font-size: 17px; font-weight: 700; }
+.modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+
+/* ALERTS */
+.alert {
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  margin-bottom: 16px;
+  font-family: var(--mono);
+  border-left: 3px solid;
+}
+.alert-success { background: rgba(78,204,163,.1); border-color: var(--accent2); color: var(--accent2); }
+.alert-error { background: rgba(247,106,106,.1); border-color: var(--danger); color: var(--danger); }
+.alert-info { background: rgba(124,106,247,.1); border-color: var(--accent); color: var(--accent); }
+
+/* ACCOUNTING PAGE */
+.acc-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 24px;
+  margin-bottom: 20px;
+}
+.acc-card h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 16px; font-family: var(--mono); }
+.acc-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.link-result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-top: 10px;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.link-result a { color: var(--accent2); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 320px; }
+
+/* LOADING */
+.loading { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.2); border-top-color: white; border-radius: 50%; animation: spin .6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+.empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+.empty-state p { font-size: 14px; }
+
+/* SUBSCRIPTIONS */
+.sub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.sub-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 18px;
+}
+.sub-card .sub-name { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+.sub-card .sub-value { font-size: 22px; font-weight: 800; color: var(--accent2); font-family: var(--mono); margin: 8px 0; }
+.sub-card .sub-meta { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+.sub-card .sub-actions { margin-top: 12px; display: flex; gap: 8px; }
+
+/* CONFIG PAGE */
+.config-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.config-section h3 { font-size: 13px; font-weight: 700; margin-bottom: 12px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); font-family: var(--mono); }
+
+/* TOOLTIP */
+[title] { cursor: help; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+@media (max-width: 900px) {
+  .chart-grid { grid-template-columns: 1fr; }
+  .sidebar { width: 60px; }
+  .sidebar .logo h1, .sidebar .logo span, .nav-item span { display: none; }
+  .main { margin-left: 60px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ===== SIDEBAR ===== -->
+<aside class="sidebar">
+  <div class="logo">
+    <h1>FinançasPro</h1>
+    <span>PF + PJ</span>
+  </div>
+  <nav>
+    <div class="nav-item active" onclick="showPage('dashboard')">
+      <span class="icon">📊</span><span>Dashboard</span>
+    </div>
+    <div class="nav-item" onclick="showPage('entries')">
+      <span class="icon">💰</span><span>Entradas</span>
+    </div>
+    <div class="nav-item" onclick="showPage('expenses')">
+      <span class="icon">💸</span><span>Despesas</span>
+    </div>
+    <div class="nav-item" onclick="showPage('subscriptions')">
+      <span class="icon">🔄</span><span>Assinaturas</span>
+    </div>
+    <div class="nav-item" onclick="showPage('budget')">
+      <span class="icon">🎯</span><span>Orçamento</span>
+    </div>
+    <div class="nav-item" onclick="showPage('accounting')">
+      <span class="icon">📁</span><span>Contabilidade</span>
+    </div>
+    <div class="nav-item" onclick="showPage('config')">
+      <span class="icon">⚙️</span><span>Config</span>
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="api-status" id="apiStatus">● Conectando...</div>
+  </div>
+</aside>
+
+<!-- ===== MAIN ===== -->
+<main class="main">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <h2 id="pageTitle">Dashboard</h2>
+    <div class="topbar-right">
+      <input type="month" class="month-picker" id="globalMonth" onchange="onMonthChange()">
+      <select class="month-picker" id="globalType" onchange="onMonthChange()">
+        <option value="all">PF + PJ</option>
+        <option value="Pessoal">PF</option>
+        <option value="Empresa">PJ</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- ===== DASHBOARD ===== -->
+  <div id="page-dashboard" class="page active">
+    <div class="kpi-grid" id="kpiGrid">
+      <div class="kpi purple"><div class="label">Receita Líquida</div><div class="value" id="kpiIncome">–</div></div>
+      <div class="kpi red"><div class="label">Despesas</div><div class="value" id="kpiExpenses">–</div></div>
+      <div class="kpi green"><div class="label">Resultado</div><div class="value" id="kpiResult">–</div></div>
+      <div class="kpi yellow"><div class="label">Taxas + Impostos</div><div class="value" id="kpiFees">–</div></div>
+      <div class="kpi purple"><div class="label">Receita PF</div><div class="value" id="kpiPfIn">–</div></div>
+      <div class="kpi green"><div class="label">Receita PJ</div><div class="value" id="kpiPjIn">–</div></div>
+      <div class="kpi red"><div class="label">Despesa PF</div><div class="value" id="kpiPfEx">–</div></div>
+      <div class="kpi yellow"><div class="label">Despesa PJ</div><div class="value" id="kpiPjEx">–</div></div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-box" style="grid-column: 1 / -1">
+        <h3>Receita × Despesa – Últimos 12 meses</h3>
+        <canvas id="chartTrends" height="100"></canvas>
+      </div>
+      <div class="chart-box">
+        <h3>Despesas por Categoria</h3>
+        <canvas id="chartExpCat" height="220"></canvas>
+      </div>
+      <div class="chart-box">
+        <h3>Entradas por Produto</h3>
+        <canvas id="chartIncProd" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ENTRADAS ===== -->
+  <div id="page-entries" class="page">
+    <div class="table-container">
+      <div class="table-header">
+        <h3>Entradas</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input class="search-input" placeholder="Buscar..." id="searchEntries" oninput="filterTable('entries')">
+          <button class="btn btn-primary btn-sm" onclick="openModal('entry')">+ Nova Entrada</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table id="tableEntries">
+          <thead><tr>
+            <th>Data</th><th>Tipo</th><th>Fonte</th><th>Produto</th>
+            <th>Categoria</th><th>Bruto</th><th>Taxas</th><th>Líquido</th>
+            <th>Forma</th><th>Status</th><th>Ações</th>
+          </tr></thead>
+          <tbody id="tbodyEntries"><tr><td colspan="11"><div class="empty-state"><div class="icon">💰</div><p>Carregando...</p></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== DESPESAS ===== -->
+  <div id="page-expenses" class="page">
+    <div class="table-container">
+      <div class="table-header">
+        <h3>Despesas</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input class="search-input" placeholder="Buscar..." id="searchExpenses" oninput="filterTable('expenses')">
+          <button class="btn btn-primary btn-sm" onclick="openModal('expense')">+ Nova Despesa</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table id="tableExpenses">
+          <thead><tr>
+            <th>Data</th><th>Tipo</th><th>Categoria</th><th>Descrição</th>
+            <th>Valor</th><th>Forma</th><th>Conta</th><th>Recorrente</th><th>Status</th><th>Ações</th>
+          </tr></thead>
+          <tbody id="tbodyExpenses"><tr><td colspan="10"><div class="empty-state"><div class="icon">💸</div><p>Carregando...</p></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ASSINATURAS ===== -->
+  <div id="page-subscriptions" class="page">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <h3 style="font-size:16px;font-weight:700;">Assinaturas</h3>
+      <button class="btn btn-primary" onclick="openModal('subscription')">+ Nova Assinatura</button>
+    </div>
+    <div class="sub-grid" id="subGrid"></div>
+  </div>
+
+  <!-- ===== ORÇAMENTO ===== -->
+  <div id="page-budget" class="page">
+    <div class="table-container">
+      <div class="table-header">
+        <h3>Orçamento</h3>
+        <button class="btn btn-primary btn-sm" onclick="openModal('budget')">+ Nova Meta</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table id="tableBudget">
+          <thead><tr>
+            <th>Competência</th><th>Tipo</th><th>Categoria</th><th>Orçado</th><th>Realizado</th><th>Variação</th><th>Ações</th>
+          </tr></thead>
+          <tbody id="tbodyBudget"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== CONTABILIDADE ===== -->
+  <div id="page-accounting" class="page">
+    <div class="acc-card">
+      <h3>Mês de Referência</h3>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+        <input type="month" class="month-picker" id="accMonth" style="font-size:16px;padding:10px 16px;">
+        <span id="accMonthLabel" style="color:var(--muted);font-family:var(--mono);font-size:13px;"></span>
+      </div>
+    </div>
+
+    <div class="acc-card">
+      <h3>Exportações</h3>
+      <div class="acc-buttons">
+        <button class="btn btn-primary" onclick="accGenerate()" id="btnAccGen">
+          <span>⚡</span> Gerar Export
+        </button>
+        <button class="btn btn-ghost" onclick="accDownloadCsv()" id="btnAccCsv">
+          <span>📊</span> Baixar CSV
+        </button>
+        <button class="btn btn-ghost" onclick="accGeneratePdf()" id="btnAccPdf">
+          <span>📄</span> Gerar PDF
+        </button>
+        <button class="btn btn-success" onclick="accPackage()" id="btnAccPkg">
+          <span>📦</span> Gerar Pacote (CSV+PDF)
+        </button>
+      </div>
+      <div id="accResults"></div>
+    </div>
+
+    <div class="acc-card">
+      <h3>Enviar para Contabilidade</h3>
+      <div class="form-grid" style="margin-bottom:16px;">
+        <div class="form-group">
+          <label>E-mails (separados por vírgula)</label>
+          <input class="form-control" id="accEmails" placeholder="contador@escritorio.com.br">
+        </div>
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label>Mensagem</label>
+          <textarea class="form-control" id="accMessage" rows="3" placeholder="Segue em anexo o pacote de contabilidade do mês..."></textarea>
+        </div>
+      </div>
+      <button class="btn btn-warning" onclick="accSendEmail()" id="btnAccEmail">
+        <span>✉️</span> Enviar para Contabilidade
+      </button>
+      <div id="accEmailResult" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="acc-card">
+      <h3>Mapeamento Contábil</h3>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:16px;font-family:var(--mono);">
+        Mapeie suas categorias gerenciais para categorias contábeis oficiais.
+      </p>
+      <button class="btn btn-ghost btn-sm" onclick="openModal('mapping')" style="margin-bottom:16px;">+ Adicionar Mapeamento</button>
+      <div style="overflow-x:auto;">
+        <table id="tableMapping">
+          <thead><tr><th>Tipo</th><th>Cat. Gerencial</th><th>Cat. Contábil</th><th>Centro Custo</th><th>Ativo</th><th>Ações</th></tr></thead>
+          <tbody id="tbodyMapping"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== CONFIG ===== -->
+  <div id="page-config" class="page">
+    <div id="configContent"></div>
+  </div>
+
+</main>
+
+<!-- ===== MODALS ===== -->
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalBox">
+    <div class="modal-header">
+      <h3 id="modalTitle">Formulário</h3>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" id="modalSaveBtn" onclick="saveModal()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="confirmOverlay">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-header">
+      <h3>Confirmar exclusão</h3>
+    </div>
+    <p style="font-size:14px;color:var(--muted);">Tem certeza que deseja excluir este registro? Esta ação não pode ser desfeita.</p>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="document.getElementById('confirmOverlay').classList.remove('open')">Cancelar</button>
+      <button class="btn btn-danger" id="confirmDeleteBtn">Excluir</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// CONFIG - ALTERE AQUI
+// ============================================================
+const API_URL = const API_URL = 'https://script.google.com/macros/s/AKfycbzh4sdjyIjlLRfWeuYAECYE4xNGt7RHBBR-2OmEvMVQm1t-zdSv-X1phNsOBGx_IbH0vA/exec'; // ex: https://script.google.com/macros/s/AK.../exec
+const API_KEY = 'simplificaingles-2025';
+
+// ============================================================
+// STATE (apenas memória - sem storage)
+// ============================================================
+let state = {
+  config: {},
+  entries: [],
+  expenses: [],
+  subscriptions: [],
+  budget: [],
+  mapping: [],
+  currentMonth: '',
+  currentType: 'all',
+  editingId: null,
+  editingType: null,
+  charts: {}
+};
+
+// ============================================================
+// INIT
+// ============================================================
+window.onload = async () => {
+  // Set current month
+  const now = new Date();
+  state.currentMonth = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  document.getElementById('globalMonth').value = state.currentMonth;
+  document.getElementById('accMonth').value = state.currentMonth;
+  updateAccMonthLabel();
+
+  await loadConfig();
+  await showPage('dashboard');
+};
+
+async function loadConfig() {
+  try {
+    const cfg = await api('GET', 'config');
+    state.config = cfg;
+    document.getElementById('apiStatus').textContent = '● Conectado';
+    document.getElementById('apiStatus').className = 'api-status ok';
+  } catch(e) {
+    document.getElementById('apiStatus').textContent = '● Erro de conexão';
+    document.getElementById('apiStatus').className = 'api-status err';
+    console.error(e);
+  }
+}
+
+// ============================================================
+// API
+// ============================================================
+async function api(method, route, params = {}, body = null) {
+  let url = `${API_URL}?route=${route}&X-API-KEY=${API_KEY}`;
+  if (method === 'GET') {
+    Object.entries(params).forEach(([k,v]) => { url += `&${k}=${encodeURIComponent(v)}`; });
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  } else {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-API-KEY': API_KEY },
+      body: JSON.stringify({ route, ...body })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
+}
+
+async function apiCsv(route, params = {}) {
+  let url = `${API_URL}?route=${route}&X-API-KEY=${API_KEY}`;
+  Object.entries(params).forEach(([k,v]) => { url += `&${k}=${encodeURIComponent(v)}`; });
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.text();
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+async function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(`page-${page}`).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick')?.includes(page)) n.classList.add('active');
+  });
+
+  const titles = {
+    dashboard: 'Dashboard', entries: 'Entradas', expenses: 'Despesas',
+    subscriptions: 'Assinaturas', budget: 'Orçamento', accounting: 'Contabilidade', config: 'Config'
+  };
+  document.getElementById('pageTitle').textContent = titles[page] || page;
+
+  state.currentMonth = document.getElementById('globalMonth').value;
+  state.currentType = document.getElementById('globalType').value;
+
+  switch(page) {
+    case 'dashboard':     await loadDashboard(); break;
+    case 'entries':       await loadEntries(); break;
+    case 'expenses':      await loadExpenses(); break;
+    case 'subscriptions': await loadSubscriptions(); break;
+    case 'budget':        await loadBudget(); break;
+    case 'accounting':    await loadAccounting(); break;
+    case 'config':        await loadConfigPage(); break;
+  }
+}
+
+function onMonthChange() {
+  const page = document.querySelector('.page.active')?.id?.replace('page-','');
+  if (page) showPage(page);
+}
+
+// ============================================================
+// FORMATTERS
+// ============================================================
+function fmtMoney(v) {
+  const n = parseFloat(v) || 0;
+  return 'R$ ' + n.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+function fmtDate(d) {
+  if (!d) return '';
+  const parts = String(d).split('-');
+  if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  return d;
+}
+
+function statusBadge(s) {
+  const map = {
+    'Recebido': 'badge-green', 'Pago': 'badge-green',
+    'A receber': 'badge-yellow', 'A pagar': 'badge-yellow'
+  };
+  return `<span class="badge ${map[s]||'badge-purple'}">${s||''}</span>`;
+}
+
+function tipoBadge(t) {
+  return t === 'Empresa'
+    ? `<span class="badge badge-purple">PJ</span>`
+    : `<span class="badge badge-green">PF</span>`;
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+async function loadDashboard() {
+  const m = document.getElementById('globalMonth').value;
+  const t = document.getElementById('globalType').value;
+
+  try {
+    const [summary, trends] = await Promise.all([
+      api('GET', 'summary', { month: m, tipo: t }),
+      api('GET', 'trends', { months: 12 })
+    ]);
+
+    document.getElementById('kpiIncome').textContent = fmtMoney(summary.total_income);
+    document.getElementById('kpiExpenses').textContent = fmtMoney(summary.total_expenses);
+    const res = summary.net_result;
+    const resEl = document.getElementById('kpiResult');
+    resEl.textContent = fmtMoney(res);
+    resEl.style.color = res >= 0 ? 'var(--accent2)' : 'var(--danger)';
+    document.getElementById('kpiFees').textContent = fmtMoney(summary.total_fees_taxes);
+    document.getElementById('kpiPfIn').textContent = fmtMoney(summary.personal_vs_business?.personal_income);
+    document.getElementById('kpiPjIn').textContent = fmtMoney(summary.personal_vs_business?.business_income);
+    document.getElementById('kpiPfEx').textContent = fmtMoney(summary.personal_vs_business?.personal_expenses);
+    document.getElementById('kpiPjEx').textContent = fmtMoney(summary.personal_vs_business?.business_expenses);
+
+    renderTrendsChart(trends);
+    renderExpCatChart(summary.breakdown_expenses_by_category);
+    renderIncProdChart(summary.breakdown_income_by_product);
+  } catch(e) {
+    console.error('Dashboard error:', e);
+  }
+}
+
+function renderChart(id, type, labels, datasets, opts = {}) {
+  const canvas = document.getElementById(id);
+  if (!canvas) return;
+  if (state.charts[id]) { state.charts[id].destroy(); }
+  state.charts[id] = new Chart(canvas, {
+    type,
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { color: '#6b6b80', font: { family: 'DM Mono', size: 11 } } } },
+      scales: type === 'bar' || type === 'line' ? {
+        x: { ticks: { color: '#6b6b80', font: { family: 'DM Mono', size: 10 } }, grid: { color: '#252530' } },
+        y: { ticks: { color: '#6b6b80', font: { family: 'DM Mono', size: 10 } }, grid: { color: '#252530' } }
+      } : {},
+      ...opts
+    }
+  });
+}
+
+function renderTrendsChart(trends) {
+  renderChart('chartTrends', 'line', trends.months, [
+    { label: 'Receita', data: trends.income_by_month, borderColor: '#4ecca3', backgroundColor: 'rgba(78,204,163,.1)', fill: true, tension: .4 },
+    { label: 'Despesa', data: trends.expenses_by_month, borderColor: '#f76a6a', backgroundColor: 'rgba(247,106,106,.1)', fill: true, tension: .4 }
+  ]);
+}
+
+function renderExpCatChart(data) {
+  const labels = Object.keys(data);
+  const values = Object.values(data);
+  const colors = ['#7c6af7','#4ecca3','#f7c56a','#f76a6a','#a78bfa','#34d399','#fbbf24','#ef4444','#60a5fa','#f472b6','#a3e635','#fb923c'];
+  renderChart('chartExpCat', 'doughnut', labels, [{
+    data: values,
+    backgroundColor: colors.slice(0, labels.length),
+    borderWidth: 0
+  }]);
+}
+
+function renderIncProdChart(data) {
+  const labels = Object.keys(data);
+  const values = Object.values(data);
+  const colors = ['#4ecca3','#7c6af7','#f7c56a','#f76a6a','#60a5fa','#a78bfa','#fbbf24','#ef4444','#34d399','#f472b6'];
+  renderChart('chartIncProd', 'bar', labels, [{
+    data: values,
+    backgroundColor: colors.slice(0, labels.length),
+    borderRadius: 6,
+    borderWidth: 0
+  }]);
+}
+
+// ============================================================
+// ENTRIES
+// ============================================================
+async function loadEntries() {
+  const m = document.getElementById('globalMonth').value;
+  const t = document.getElementById('globalType').value;
+  try {
+    state.entries = await api('GET', 'entries', { month: m, tipo: t });
+    renderEntries(state.entries);
+  } catch(e) { console.error(e); }
+}
+
+function renderEntries(rows) {
+  const tbody = document.getElementById('tbodyEntries');
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="11"><div class="empty-state"><div class="icon">💰</div><p>Nenhuma entrada no período</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td>${fmtDate(r.data)}</td>
+      <td>${tipoBadge(r.tipo)}</td>
+      <td>${r.fonte_cliente||'–'}</td>
+      <td>${r.produto_origem||'–'}</td>
+      <td>${r.categoria||'–'}</td>
+      <td class="money">${fmtMoney(r.valor_bruto)}</td>
+      <td style="color:var(--danger)">${fmtMoney(parseFloat(r.taxas||0)+parseFloat(r.impostos||0))}</td>
+      <td class="money">${fmtMoney(r.valor_liquido)}</td>
+      <td>${r.forma_pagamento||'–'}</td>
+      <td>${statusBadge(r.status)}</td>
+      <td>
+        <button class="btn btn-ghost btn-sm" onclick="editRecord('entry','${r.id}')">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="confirmDelete('entries','${r.id}')">🗑</button>
+      </td>
+    </tr>`).join('');
+}
+
+function filterTable(type) {
+  const q = document.getElementById(`search${type === 'entries' ? 'Entries' : 'Expenses'}`).value.toLowerCase();
+  const rows = type === 'entries' ? state.entries : state.expenses;
+  const filtered = rows.filter(r => Object.values(r).some(v => String(v).toLowerCase().includes(q)));
+  if (type === 'entries') renderEntries(filtered);
+  else renderExpenses(filtered);
+}
+
+// ============================================================
+// EXPENSES
+// ============================================================
+async function loadExpenses() {
+  const m = document.getElementById('globalMonth').value;
+  const t = document.getElementById('globalType').value;
+  try {
+    state.expenses = await api('GET', 'expenses', { month: m, tipo: t });
+    renderExpenses(state.expenses);
+  } catch(e) { console.error(e); }
+}
+
+function renderExpenses(rows) {
+  const tbody = document.getElementById('tbodyExpenses');
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state"><div class="icon">💸</div><p>Nenhuma despesa no período</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td>${fmtDate(r.data)}</td>
+      <td>${tipoBadge(r.tipo)}</td>
+      <td>${r.categoria||'–'}</td>
+      <td>${r.descricao||'–'}</td>
+      <td class="money neg">${fmtMoney(r.valor)}</td>
+      <td>${r.forma_pagamento||'–'}</td>
+      <td>${r.conta||'–'}</td>
+      <td>${r.recorrente === 'Sim' ? '<span class="badge badge-purple">Sim</span>' : '<span class="badge">Não</span>'}</td>
+      <td>${statusBadge(r.status)}</td>
+      <td>
+        <button class="btn btn-ghost btn-sm" onclick="editRecord('expense','${r.id}')">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="confirmDelete('expenses','${r.id}')">🗑</button>
+      </td>
+    </tr>`).join('');
+}
+
+// ============================================================
+// SUBSCRIPTIONS
+// ============================================================
+async function loadSubscriptions() {
+  try {
+    state.subscriptions = await api('GET', 'subscriptions');
+    renderSubscriptions();
+  } catch(e) { console.error(e); }
+}
+
+function renderSubscriptions() {
+  const grid = document.getElementById('subGrid');
+  if (!state.subscriptions.length) {
+    grid.innerHTML = `<div class="empty-state"><div class="icon">🔄</div><p>Nenhuma assinatura cadastrada</p></div>`;
+    return;
+  }
+  const total = state.subscriptions.filter(s=>s.ativa==='Sim').reduce((t,s)=>t+parseFloat(s.valor_mensal||0),0);
+  grid.innerHTML = `
+    <div class="acc-card" style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:14px 20px;">
+      <span style="font-family:var(--mono);font-size:12px;color:var(--muted);">Total mensal (ativas)</span>
+      <span style="font-size:20px;font-weight:800;font-family:var(--mono);color:var(--accent2);">${fmtMoney(total)}</span>
+    </div>
+    ${state.subscriptions.map(s => `
+    <div class="sub-card">
+      <div style="display:flex;justify-content:space-between;align-items:start;">
+        <div>
+          <div class="sub-name">${s.servico}</div>
+          <div class="sub-meta">${s.categoria} · ${tipoBadge(s.tipo)}</div>
+        </div>
+        ${s.ativa === 'Sim' ? '<span class="badge badge-green">Ativa</span>' : '<span class="badge badge-red">Inativa</span>'}
+      </div>
+      <div class="sub-value">${fmtMoney(s.valor_mensal)}<span style="font-size:12px;color:var(--muted)">/mês</span></div>
+      <div class="sub-meta">Dia ${s.dia_cobranca} · ${s.forma_pagamento} · ${s.conta}</div>
+      <div class="sub-actions">
+        <button class="btn btn-ghost btn-sm" onclick="editRecord('subscription','${s.id}')">✏️ Editar</button>
+        <button class="btn btn-danger btn-sm" onclick="confirmDelete('subscriptions','${s.id}')">🗑</button>
+      </div>
+    </div>`).join('')}`;
+}
+
+// ============================================================
+// BUDGET
+// ============================================================
+async function loadBudget() {
+  const m = document.getElementById('globalMonth').value;
+  try {
+    const [budgetRows, summary] = await Promise.all([
+      api('GET', 'budget', { month: m }),
+      api('GET', 'summary', { month: m, tipo: 'all' })
+    ]);
+    state.budget = budgetRows;
+    renderBudget(budgetRows, summary);
+  } catch(e) { console.error(e); }
+}
+
+function renderBudget(rows, summary) {
+  const tbody = document.getElementById('tbodyBudget');
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="icon">🎯</div><p>Nenhum orçamento para o período</p></div></td></tr>`;
+    return;
+  }
+  const realExp = summary.breakdown_expenses_by_category || {};
+  tbody.innerHTML = rows.map(r => {
+    const orcado = parseFloat(r.orcado) || 0;
+    const realizado = parseFloat(realExp[r.categoria]) || 0;
+    const variacao = realizado - orcado;
+    const pct = orcado ? ((realizado/orcado)*100).toFixed(0) : 0;
+    return `<tr>
+      <td style="font-family:var(--mono)">${r.competencia}</td>
+      <td>${tipoBadge(r.tipo)}</td>
+      <td>${r.categoria}</td>
+      <td class="money">${fmtMoney(orcado)}</td>
+      <td style="font-family:var(--mono)">${fmtMoney(realizado)} <small style="color:var(--muted)">(${pct}%)</small></td>
+      <td class="${variacao > 0 ? 'money neg' : 'money'}">${variacao >= 0 ? '+' : ''}${fmtMoney(variacao)}</td>
+      <td>
+        <button class="btn btn-ghost btn-sm" onclick="editRecord('budget','${r.id}')">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="confirmDelete('budget','${r.id}')">🗑</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ============================================================
+// ACCOUNTING PAGE
+// ============================================================
+async function loadAccounting() {
+  try {
+    state.mapping = await api('GET', 'mapping');
+    renderMapping();
+  } catch(e) { console.error(e); }
+}
+
+function updateAccMonthLabel() {
+  const m = document.getElementById('accMonth').value;
+  document.getElementById('accMonthLabel').textContent = m ? `Competência: ${m}` : '';
+}
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('accMonth')?.addEventListener('change', updateAccMonthLabel);
+});
+
+function accGetMonth() {
+  return document.getElementById('accMonth').value || state.currentMonth;
+}
+
+async function accGenerate() {
+  const btn = document.getElementById('btnAccGen');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loading"></span> Gerando...';
+  try {
+    const res = await api('GET', 'accounting_generate', { month: accGetMonth() });
+    document.getElementById('accResults').innerHTML = `<div class="alert alert-success">✅ Export gerado: ${res.rows_written} linhas para ${res.month}</div>`;
+  } catch(e) {
+    document.getElementById('accResults').innerHTML = `<div class="alert alert-error">❌ Erro: ${e.message}</div>`;
+  }
+  btn.disabled = false;
+  btn.innerHTML = '<span>⚡</span> Gerar Export';
+}
+
+async function accDownloadCsv() {
+  const month = accGetMonth();
+  const url = `${API_URL}?route=accounting_csv&month=${month}&X-API-KEY=${API_KEY}`;
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `Pacote_Contabilidade_${month}.csv`;
+  link.click();
+}
+
+async function accGeneratePdf() {
+  const btn = document.getElementById('btnAccPdf');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loading"></span> Gerando PDF...';
+  try {
+    const res = await api('GET', 'accounting_pdf', { month: accGetMonth() });
+    if (res.pdf_url) {
+      document.getElementById('accResults').innerHTML += `
+        <div class="link-result">
+          <span>📄</span>
+          <a href="${res.pdf_url}" target="_blank">Pacote_Contabilidade_${res.month}.pdf</a>
+          <a href="${res.pdf_url}" target="_blank" class="btn btn-ghost btn-sm">Abrir</a>
+        </div>`;
+    }
+  } catch(e) {
+    document.getElementById('accResults').innerHTML += `<div class="alert alert-error">❌ ${e.message}</div>`;
+  }
+  btn.disabled = false;
+  btn.innerHTML = '<span>📄</span> Gerar PDF';
+}
+
+async function accPackage() {
+  const btn = document.getElementById('btnAccPkg');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loading"></span> Gerando Pacote...';
+  const resultsEl = document.getElementById('accResults');
+  resultsEl.innerHTML = '<div class="alert alert-info">⏳ Gerando pacote completo... Isso pode levar alguns segundos.</div>';
+  try {
+    const res = await api('GET', 'accounting_package', { month: accGetMonth() });
+    resultsEl.innerHTML = `
+      <div class="alert alert-success">✅ Pacote gerado com sucesso! ${res.rows_written} registros.</div>
+      ${res.pdf_url ? `<div class="link-result"><span>📄</span><a href="${res.pdf_url}" target="_blank">PDF – Pacote Contabilidade ${res.month}</a><a href="${res.pdf_url}" target="_blank" class="btn btn-ghost btn-sm">Abrir</a></div>` : ''}
+      ${res.csv_url ? `<div class="link-result"><span>📊</span><a href="${res.csv_url}" target="_blank">CSV – Pacote Contabilidade ${res.month}</a><a href="${res.csv_url}" target="_blank" class="btn btn-ghost btn-sm">Abrir</a></div>` : ''}
+      ${res.folder_url ? `<div class="link-result"><span>📁</span><a href="${res.folder_url}" target="_blank">Pasta no Drive – ${res.month}</a><a href="${res.folder_url}" target="_blank" class="btn btn-ghost btn-sm">Abrir</a></div>` : ''}`;
+  } catch(e) {
+    resultsEl.innerHTML = `<div class="alert alert-error">❌ ${e.message}</div>`;
+  }
+  btn.disabled = false;
+  btn.innerHTML = '<span>📦</span> Gerar Pacote (CSV+PDF)';
+}
+
+async function accSendEmail() {
+  const btn = document.getElementById('btnAccEmail');
+  const emails = document.getElementById('accEmails').value.split(',').map(e=>e.trim()).filter(Boolean);
+  const message = document.getElementById('accMessage').value;
+  if (!emails.length) { alert('Informe ao menos um e-mail.'); return; }
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loading"></span> Enviando...';
+  try {
+    const res = await api('POST', 'accounting_email', {}, {
+      route: 'accounting_email', month: accGetMonth(), to: emails, message
+    });
+    document.getElementById('accEmailResult').innerHTML = `<div class="alert alert-success">✅ E-mail enviado para: ${res.sent_to?.join(', ')}</div>`;
+  } catch(e) {
+    document.getElementById('accEmailResult').innerHTML = `<div class="alert alert-error">❌ ${e.message}</div>`;
+  }
+  btn.disabled = false;
+  btn.innerHTML = '<span>✉️</span> Enviar para Contabilidade';
+}
+
+function renderMapping() {
+  const tbody = document.getElementById('tbodyMapping');
+  if (!state.mapping.length) {
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><p>Nenhum mapeamento cadastrado</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = state.mapping.map(r => `
+    <tr>
+      <td>${tipoBadge(r.tipo)}</td>
+      <td style="font-family:var(--mono);font-size:12px">${r.categoria_gerencial||'–'}</td>
+      <td style="font-family:var(--mono);font-size:12px">${r.categoria_contabil||'–'}</td>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">${r.centro_custo_padrao||'–'}</td>
+      <td>${r.ativo === 'Sim' ? '<span class="badge badge-green">Sim</span>' : '<span class="badge badge-red">Não</span>'}</td>
+      <td>
+        <button class="btn btn-danger btn-sm" onclick="confirmDeleteMapping('${r.tipo}','${r.categoria_gerencial}')">🗑</button>
+      </td>
+    </tr>`).join('');
+}
+
+async function confirmDeleteMapping(tipo, cat) {
+  if (!confirm(`Excluir mapeamento de "${cat}"?`)) return;
+  await api('POST', 'mapping', {}, { route: 'mapping', method: 'DELETE', tipo, categoria_gerencial: cat });
+  await loadAccounting();
+}
+
+// ============================================================
+// CONFIG PAGE
+// ============================================================
+async function loadConfigPage() {
+  const cfg = state.config;
+  const el = document.getElementById('configContent');
+  el.innerHTML = Object.entries(cfg).map(([key, values]) => `
+    <div class="config-section">
+      <h3>${key}</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        ${values.map(v => `<span class="badge badge-purple" style="padding:5px 12px;font-size:12px;">${v}</span>`).join('')}
+      </div>
+      <p style="font-size:11px;color:var(--muted);margin-top:10px;font-family:var(--mono);">Para editar, altere diretamente a aba CONFIG no Google Sheets.</p>
+    </div>`).join('') || '<div class="alert alert-info">Configure a API_URL e API_KEY no topo do arquivo para carregar os dados.</div>';
+}
+
+// ============================================================
+// MODALS
+// ============================================================
+let currentModalType = null;
+
+function buildSelect(id, label, options, value = '') {
+  return `<div class="form-group">
+    <label>${label}</label>
+    <select class="form-control" id="${id}">
+      <option value="">Selecione...</option>
+      ${options.map(o => `<option value="${o}" ${o === value ? 'selected' : ''}>${o}</option>`).join('')}
+    </select>
+  </div>`;
+}
+
+function buildInput(id, label, type = 'text', value = '', placeholder = '') {
+  return `<div class="form-group">
+    <label>${label}</label>
+    <input class="form-control" type="${type}" id="${id}" value="${value}" placeholder="${placeholder}">
+  </div>`;
+}
+
+function openModal(type, id = null) {
+  currentModalType = type;
+  state.editingId = id;
+  const overlay = document.getElementById('modalOverlay');
+  const body = document.getElementById('modalBody');
+  const cfg = state.config;
+
+  const titles = {
+    entry: id ? 'Editar Entrada' : 'Nova Entrada',
+    expense: id ? 'Editar Despesa' : 'Nova Despesa',
+    subscription: id ? 'Editar Assinatura' : 'Nova Assinatura',
+    budget: id ? 'Editar Meta' : 'Nova Meta Orçamentária',
+    mapping: 'Novo Mapeamento Contábil'
+  };
+  document.getElementById('modalTitle').textContent = titles[type] || 'Formulário';
+
+  let rec = {};
+  if (id) {
+    if (type === 'entry') rec = state.entries.find(e => e.id === id) || {};
+    if (type === 'expense') rec = state.expenses.find(e => e.id === id) || {};
+    if (type === 'subscription') rec = state.subscriptions.find(e => e.id === id) || {};
+    if (type === 'budget') rec = state.budget.find(e => e.id === id) || {};
+  }
+
+  const cats = [...(cfg.CATEGORIAS_PESSOAIS||[]), ...(cfg.CATEGORIAS_EMPRESA||[])];
+  const catsPF = cfg.CATEGORIAS_PESSOAIS || [];
+  const catsPJ = cfg.CATEGORIAS_EMPRESA || [];
+  const forms = cfg.FORMAS_PAGAMENTO || [];
+  const contas = cfg.CONTAS || [];
+  const tipos = cfg.TIPOS || ['Pessoal','Empresa'];
+  const products = cfg.PRODUTOS_EMPRESA || [];
+  const campaigns = cfg['CAMPANHAS/LANCAMENTOS'] || [];
+
+  switch(type) {
+    case 'entry':
+      body.innerHTML = `<div class="form-grid">
+        ${buildInput('f_data','Data','date', rec.data || new Date().toISOString().slice(0,10))}
+        ${buildSelect('f_tipo','Tipo', tipos, rec.tipo)}
+        ${buildInput('f_fonte','Fonte / Cliente','text', rec.fonte_cliente||'', 'Nome do cliente ou origem')}
+        ${buildSelect('f_produto','Produto', ['', ...products], rec.produto_origem)}
+        ${buildSelect('f_campanha','Campanha', ['', ...campaigns], rec.campanha)}
+        ${buildSelect('f_categoria','Categoria', cats, rec.categoria)}
+        ${buildInput('f_valor_bruto','Valor Bruto (R$)','number', rec.valor_bruto||'0', '0.00')}
+        ${buildInput('f_taxas','Taxas (R$)','number', rec.taxas||'0', '0.00')}
+        ${buildInput('f_impostos','Impostos (R$)','number', rec.impostos||'0', '0.00')}
+        ${buildSelect('f_forma','Forma de Pagamento', forms, rec.forma_pagamento)}
+        ${buildSelect('f_conta','Conta', contas, rec.conta)}
+        ${buildSelect('f_status','Status', cfg.STATUS_ENTRADA||['Recebido','A receber'], rec.status)}
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Observações</label>
+          <textarea class="form-control" id="f_obs">${rec.observacoes||''}</textarea>
+        </div>
+      </div>`;
+      break;
+
+    case 'expense':
+      body.innerHTML = `<div class="form-grid">
+        ${buildInput('f_data','Data','date', rec.data || new Date().toISOString().slice(0,10))}
+        ${buildSelect('f_tipo','Tipo', tipos, rec.tipo)}
+        ${buildSelect('f_categoria','Categoria', cats, rec.categoria)}
+        ${buildInput('f_descricao','Descrição','text', rec.descricao||'')}
+        ${buildSelect('f_campanha','Campanha', ['', ...campaigns], rec.campanha)}
+        ${buildInput('f_valor','Valor (R$)','number', rec.valor||'0', '0.00')}
+        ${buildSelect('f_forma','Forma de Pagamento', forms, rec.forma_pagamento)}
+        ${buildSelect('f_conta','Conta', contas, rec.conta)}
+        ${buildSelect('f_recorrente','Recorrente', cfg.RECORRENTE||['Sim','Não'], rec.recorrente)}
+        ${buildSelect('f_status','Status', cfg.STATUS_DESPESA||['Pago','A pagar'], rec.status)}
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Observações</label>
+          <textarea class="form-control" id="f_obs">${rec.observacoes||''}</textarea>
+        </div>
+      </div>`;
+      break;
+
+    case 'subscription':
+      body.innerHTML = `<div class="form-grid">
+        ${buildSelect('f_tipo','Tipo', tipos, rec.tipo)}
+        ${buildInput('f_servico','Serviço / Nome','text', rec.servico||'')}
+        ${buildSelect('f_categoria','Categoria', cats, rec.categoria)}
+        ${buildInput('f_valor','Valor Mensal (R$)','number', rec.valor_mensal||'0')}
+        ${buildInput('f_dia','Dia de Cobrança','number', rec.dia_cobranca||'1')}
+        ${buildSelect('f_forma','Forma de Pagamento', forms, rec.forma_pagamento)}
+        ${buildSelect('f_conta','Conta', contas, rec.conta)}
+        ${buildSelect('f_ativa','Ativa', cfg.ATIVA||['Sim','Não'], rec.ativa)}
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Observações</label>
+          <textarea class="form-control" id="f_obs">${rec.observacoes||''}</textarea>
+        </div>
+      </div>`;
+      break;
+
+    case 'budget':
+      body.innerHTML = `<div class="form-grid">
+        ${buildInput('f_comp','Competência (YYYY-MM)','month', rec.competencia || state.currentMonth)}
+        ${buildSelect('f_tipo','Tipo', tipos, rec.tipo)}
+        ${buildSelect('f_categoria','Categoria', cats, rec.categoria)}
+        ${buildInput('f_orcado','Valor Orçado (R$)','number', rec.orcado||'0')}
+      </div>`;
+      break;
+
+    case 'mapping':
+      const allCats = [...catsPF.map(c=>({tipo:'Pessoal',cat:c})), ...catsPJ.map(c=>({tipo:'Empresa',cat:c}))];
+      body.innerHTML = `<div class="form-grid">
+        ${buildSelect('f_tipo','Tipo', tipos)}
+        ${buildInput('f_cat_ger','Categoria Gerencial','text','','Ex: Marketing/Tráfego')}
+        ${buildInput('f_cat_cont','Categoria Contábil','text','','Ex: Publicidade e Propaganda')}
+        ${buildInput('f_centro','Centro de Custo','text','','Opcional')}
+        ${buildSelect('f_ativo','Ativo', ['Sim','Não'], 'Sim')}
+      </div>`;
+      break;
+  }
+
+  overlay.classList.add('open');
+}
+
+function editRecord(type, id) {
+  openModal(type, id);
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  currentModalType = null;
+  state.editingId = null;
+}
+
+function gv(id) {
+  const el = document.getElementById(id);
+  return el ? el.value : '';
+}
+
+async function saveModal() {
+  const type = currentModalType;
+  const id = state.editingId;
+  const isEdit = !!id;
+  const saveBtn = document.getElementById('modalSaveBtn');
+  saveBtn.disabled = true;
+  saveBtn.innerHTML = '<span class="loading"></span>';
+
+  try {
+    let body;
+    switch(type) {
+      case 'entry':
+        body = {
+          data: gv('f_data'), tipo: gv('f_tipo'), fonte_cliente: gv('f_fonte'),
+          produto_origem: gv('f_produto'), campanha: gv('f_campanha'), categoria: gv('f_categoria'),
+          valor_bruto: gv('f_valor_bruto'), taxas: gv('f_taxas'), impostos: gv('f_impostos'),
+          forma_pagamento: gv('f_forma'), conta: gv('f_conta'), status: gv('f_status'), observacoes: gv('f_obs')
+        };
+        if (isEdit) { body.id = id; await api('POST', 'entries', {}, { ...body, route: 'entries', method: 'PUT' }); }
+        else await api('POST', 'entries', {}, { ...body, route: 'entries' });
+        await loadEntries();
+        break;
+
+      case 'expense':
+        body = {
+          data: gv('f_data'), tipo: gv('f_tipo'), categoria: gv('f_categoria'),
+          descricao: gv('f_descricao'), campanha: gv('f_campanha'), valor: gv('f_valor'),
+          forma_pagamento: gv('f_forma'), conta: gv('f_conta'),
+          recorrente: gv('f_recorrente'), status: gv('f_status'), observacoes: gv('f_obs')
+        };
+        if (isEdit) { body.id = id; await api('POST', 'expenses', {}, { ...body, route: 'expenses', method: 'PUT' }); }
+        else await api('POST', 'expenses', {}, { ...body, route: 'expenses' });
+        await loadExpenses();
+        break;
+
+      case 'subscription':
+        body = {
+          tipo: gv('f_tipo'), servico: gv('f_servico'), categoria: gv('f_categoria'),
+          valor_mensal: gv('f_valor'), dia_cobranca: gv('f_dia'),
+          forma_pagamento: gv('f_forma'), conta: gv('f_conta'), ativa: gv('f_ativa'), observacoes: gv('f_obs')
+        };
+        if (isEdit) { body.id = id; await api('POST', 'subscriptions', {}, { ...body, route: 'subscriptions', method: 'PUT' }); }
+        else await api('POST', 'subscriptions', {}, { ...body, route: 'subscriptions' });
+        await loadSubscriptions();
+        break;
+
+      case 'budget':
+        body = { competencia: gv('f_comp'), tipo: gv('f_tipo'), categoria: gv('f_categoria'), orcado: gv('f_orcado') };
+        if (isEdit) { body.id = id; await api('POST', 'budget', {}, { ...body, route: 'budget', method: 'PUT' }); }
+        else await api('POST', 'budget', {}, { ...body, route: 'budget' });
+        await loadBudget();
+        break;
+
+      case 'mapping':
+        body = {
+          tipo: gv('f_tipo'), categoria_gerencial: gv('f_cat_ger'),
+          categoria_contabil: gv('f_cat_cont'), centro_custo_padrao: gv('f_centro'), ativo: gv('f_ativo')
+        };
+        await api('POST', 'mapping', {}, { ...body, route: 'mapping' });
+        await loadAccounting();
+        break;
+    }
+    closeModal();
+  } catch(e) {
+    alert('Erro ao salvar: ' + e.message);
+  }
+
+  saveBtn.disabled = false;
+  saveBtn.innerHTML = 'Salvar';
+}
+
+// ============================================================
+// DELETE CONFIRM
+// ============================================================
+function confirmDelete(resource, id) {
+  const overlay = document.getElementById('confirmOverlay');
+  const btn = document.getElementById('confirmDeleteBtn');
+  overlay.classList.add('open');
+  btn.onclick = async () => {
+    overlay.classList.remove('open');
+    await api('POST', resource, {}, { route: resource, method: 'DELETE', id });
+    if (resource === 'entries') await loadEntries();
+    if (resource === 'expenses') await loadExpenses();
+    if (resource === 'subscriptions') await loadSubscriptions();
+    if (resource === 'budget') await loadBudget();
+  };
+}
+</script>
+</body>
+</html>
